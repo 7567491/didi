@@ -1,0 +1,1264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>滴滴出行数据处理系统</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+    <script src="./xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', 'PingFang SC', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+            margin: 0;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            padding: 20px 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            margin-bottom: 8px;
+            font-weight: 400;
+        }
+
+        .header p {
+            font-size: 1rem;
+            opacity: 0.9;
+            margin: 0;
+        }
+
+        .content {
+            padding: 25px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .api-config {
+            background: linear-gradient(135deg, #e8f4fd 0%, #f0f8ff 100%);
+            border-left: 4px solid #007bff;
+            padding: 18px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,123,255,0.1);
+        }
+
+        .api-config h3 {
+            margin: 0 0 10px 0;
+            font-size: 1.1rem;
+            color: #0056b3;
+        }
+
+        .api-config p {
+            margin: 8px 0;
+            font-size: 0.9rem;
+        }
+
+        .upload-section {
+            background: linear-gradient(135deg, #f8f9fa 0%, #ffffff 100%);
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+            border: 2px dashed #dee2e6;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .upload-section:hover {
+            border-color: #ff6b6b;
+            background: linear-gradient(135deg, #fff5f5 0%, #ffffff 100%);
+            transform: translateY(-1px);
+        }
+
+        .upload-section h3 {
+            margin: 0 0 15px 0;
+            font-size: 1.1rem;
+            color: #333;
+        }
+
+        .upload-area {
+            position: relative;
+            display: inline-block;
+        }
+
+        .upload-input {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .upload-button {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-block;
+            box-shadow: 0 2px 8px rgba(255, 107, 107, 0.2);
+        }
+
+        .upload-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(255, 107, 107, 0.3);
+        }
+
+        .file-info {
+            margin-top: 12px;
+            font-size: 0.85rem;
+            color: #666;
+        }
+
+        .action-section {
+            text-align: center;
+            margin: 15px 0;
+        }
+
+        .api-input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            font-size: 1rem;
+            margin-top: 10px;
+        }
+
+        .api-input:focus {
+            border-color: #007bff;
+            outline: none;
+        }
+
+        .processing-section {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+            padding: 25px;
+            background: linear-gradient(135deg, #f0f8ff 0%, #e8f4fd 100%);
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+            box-shadow: 0 4px 12px rgba(0,123,255,0.1);
+        }
+
+        .progress-container {
+            margin: 20px 0;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #e9ecef;
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #007bff 0%, #0056b3 100%);
+            border-radius: 3px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+
+        .progress-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #007bff;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            animation: spin 1s linear infinite;
+            margin: 15px auto;
+            display: inline-block;
+        }
+
+        .processing-steps {
+            margin: 15px 0;
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 8px 0;
+            font-size: 0.9rem;
+        }
+
+        .step-icon {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            margin-right: 8px;
+            display: inline-block;
+        }
+
+        .step-pending {
+            background: #dee2e6;
+        }
+
+        .step-active {
+            background: #007bff;
+            animation: pulse 1.5s infinite;
+        }
+
+        .step-completed {
+            background: #28a745;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .data-section {
+            display: none;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            font-size: 0.85rem;
+        }
+
+        .data-table th {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 6px;
+            text-align: center;
+            font-weight: 500;
+            font-size: 0.8rem;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .data-table td {
+            padding: 8px 6px;
+            text-align: center;
+            border-bottom: 1px solid #eee;
+            font-size: 0.75rem;
+            line-height: 1.3;
+        }
+
+        .data-table tr:nth-child(even) {
+            background: #f8f9fa;
+        }
+
+        .data-table tr:hover {
+            background: #e3f2fd;
+            transition: background-color 0.2s ease;
+        }
+
+        .customer-select {
+            padding: 6px 8px;
+            border: 2px solid #dee2e6;
+            border-radius: 5px;
+            background: white;
+            font-size: 0.8rem;
+            width: 100%;
+            max-width: 180px;
+        }
+
+        .customer-select:focus {
+            border-color: #ff6b6b;
+            outline: none;
+        }
+
+        .action-buttons {
+            text-align: center;
+            margin: 30px 0;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            margin: 0 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(40, 167, 69, 0.3);
+        }
+
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #5a6268;
+        }
+
+        .summary {
+            background: #e7f3ff;
+            border-left: 4px solid #007bff;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 5px;
+            margin: 15px 0;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 10px;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .data-table {
+                font-size: 0.7rem;
+            }
+            
+            .data-table th,
+            .data-table td {
+                padding: 6px 4px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>滴滴出行数据处理系统</h1>
+            <p>纯前端PDF处理，智能解析行程数据，生成Excel报告</p>
+        </div>
+
+        <div class="content">
+            <!-- 主要配置区域 -->
+            <div class="main-grid">
+                <!-- API配置区域 -->
+                <div class="api-config">
+                    <h3>🔑 DeepSeek API配置</h3>
+                    <p>API密钥状态：<span id="apiStatus">正在从env文件加载...</span></p>
+                </div>
+
+                <!-- 文件上传区域 -->
+                <div class="upload-section">
+                    <h3>📄 上传滴滴出行PDF文件</h3>
+                    <div class="upload-area">
+                        <input type="file" id="pdfFile" class="upload-input" accept=".pdf">
+                        <button class="upload-button" onclick="handleFileSelect()">
+                            选择PDF文件
+                        </button>
+                    </div>
+                    <div class="file-info">
+                        <p>支持格式：PDF文件 | 最大大小：10MB</p>
+                        <p id="selected-file">未选择文件</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 操作按钮区域 -->
+            <div class="action-section">
+                <button class="btn btn-primary" onclick="processPDF()">
+                    🚀 开始处理
+                </button>
+            </div>
+
+            <!-- 处理进度区域 -->
+            <div class="processing-section" id="processing">
+                <h3>🔄 正在处理数据...</h3>
+                <div class="loader"></div>
+                <p id="process-status">正在解析PDF文件...</p>
+                
+                <div class="progress-container">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="progress-stats">
+                        <span id="progressText">准备中...</span>
+                        <span id="timeEstimate">预估时间: --</span>
+                        <span id="tokenCount">Token: 0</span>
+                    </div>
+                </div>
+
+                <div class="processing-steps" id="processingSteps">
+                    <div class="step" id="step1">
+                        <span class="step-icon step-pending"></span>
+                        <span>解析PDF文件</span>
+                    </div>
+                    <div class="step" id="step2">
+                        <span class="step-icon step-pending"></span>
+                        <span>准备API请求</span>
+                    </div>
+                    <div class="step" id="step3">
+                        <span class="step-icon step-pending"></span>
+                        <span>调用DeepSeek AI</span>
+                    </div>
+                    <div class="step" id="step4">
+                        <span class="step-icon step-pending"></span>
+                        <span>解析处理结果</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 数据展示区域 -->
+            <div class="data-section" id="dataSection">
+                <h3>📊 行程数据</h3>
+                <div class="summary" id="summary"></div>
+                
+                <div style="overflow-x: auto;">
+                    <table class="data-table" id="dataTable">
+                        <thead>
+                            <tr>
+                                <th>序号</th>
+                                <th>车型</th>
+                                <th>上车时间</th>
+                                <th>周几</th>
+                                <th>城市</th>
+                                <th>起点</th>
+                                <th>终点</th>
+                                <th>里程(公里)</th>
+                                <th>金额(元)</th>
+                                <th>客户</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dataBody">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary" onclick="generateExcel()">
+                        📥 生成Excel文件
+                    </button>
+                    <button class="btn btn-secondary" onclick="resetForm()">
+                        🔄 重新开始
+                    </button>
+                </div>
+            </div>
+
+            <!-- 提示信息 -->
+            <div id="alerts"></div>
+        </div>
+    </div>
+
+    <script>
+        let tripData = [];
+        let customerList = [];
+        let apiKey = '';
+
+        // 测试API密钥有效性
+        async function testApiKey(key) {
+            try {
+                const response = await fetch('https://api.deepseek.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${key}`
+                    },
+                    body: JSON.stringify({
+                        model: "deepseek-chat",
+                        messages: [
+                            {
+                                role: "user",
+                                content: "测试"
+                            }
+                        ],
+                        max_tokens: 10
+                    })
+                });
+
+                return response.status !== 401 && response.status !== 403;
+            } catch (error) {
+                console.error('API测试错误:', error);
+                return false;
+            }
+        }
+
+        // 加载env文件中的API密钥
+        async function loadApiKeyFromEnv() {
+            try {
+                document.getElementById('apiStatus').innerHTML = '🔄 正在读取env文件...';
+                document.getElementById('apiStatus').style.color = '#007bff';
+                
+                // 尝试读取同目录下的env文件
+                const response = await fetch('./env');
+                if (response.ok) {
+                    const envContent = await response.text();
+                    const extractedKey = parseEnvFile(envContent);
+                    if (extractedKey) {
+                        document.getElementById('apiStatus').innerHTML = '🔄 正在测试API密钥有效性...';
+                        
+                        // 测试API密钥
+                        const isValid = await testApiKey(extractedKey);
+                        if (isValid) {
+                            apiKey = extractedKey;
+                            document.getElementById('apiStatus').innerHTML = '✅ API密钥有效';
+                            document.getElementById('apiStatus').style.color = '#28a745';
+                            showAlert('API密钥加载成功并已验证有效！', 'success');
+                            return true;
+                        } else {
+                            document.getElementById('apiStatus').innerHTML = '❌ API密钥无效';
+                            document.getElementById('apiStatus').style.color = '#dc3545';
+                            showAlert('API密钥无效，请检查env文件中的DEEPSEEK_API_KEY', 'error');
+                            return false;
+                        }
+                    } else {
+                        throw new Error('在env文件中未找到DEEPSEEK_API_KEY');
+                    }
+                } else {
+                    throw new Error('无法读取env文件');
+                }
+            } catch (error) {
+                console.log('自动加载env文件失败:', error);
+                document.getElementById('apiStatus').innerHTML = '❌ 加载失败';
+                document.getElementById('apiStatus').style.color = '#dc3545';
+                showAlert('加载env文件失败: ' + error.message, 'error');
+                return false;
+            }
+        }
+
+        // 解析env文件内容
+        function parseEnvFile(content) {
+            const lines = content.split('\n');
+            for (const line of lines) {
+                const trimmed = line.trim();
+                if (trimmed.startsWith('DEEPSEEK_API_KEY=')) {
+                    return trimmed.split('=')[1].trim();
+                }
+            }
+            return null;
+        }
+
+
+        // 客户数据（从accdi.csv中提取）
+        const customers = [
+            {"英文客户名": "TEC DO", "所在城市": "Guangdong", "最近3个月平均收入": "50837"},
+            {"英文客户名": "91CYT", "所在城市": "Shenzhen", "最近3个月平均收入": "23279"},
+            {"英文客户名": "SHENZHEN ZEGO", "所在城市": "Shenzhen", "最近3个月平均收入": "18590"},
+            {"英文客户名": "TENCENT", "所在城市": "Guangdong", "最近3个月平均收入": "12869"},
+            {"英文客户名": "FLAT INCUBATOR", "所在城市": "Guangzhou", "最近3个月平均收入": "9500"},
+            {"英文客户名": "GUANGZHOU HONGSHI", "所在城市": "Guangzhou", "最近3个月平均收入": "7759"},
+            {"英文客户名": "HONG KONG NETEASE INTERACTIVE ENTERTAINMENT", "所在城市": "Hong Kong", "最近3个月平均收入": "7566"},
+            {"英文客户名": "TRACKINGIO MOBVISTA", "所在城市": "Guangzhou", "最近3个月平均收入": "7445"},
+            {"英文客户名": "SHENZHEN YUANQUE", "所在城市": "Shenzhen", "最近3个月平均收入": "7288"},
+            {"英文客户名": "GUANGZHOU SANBUQU", "所在城市": "Guangzhou", "最近3个月平均收入": "3088"},
+            {"英文客户名": "SUNTENG", "所在城市": "Guangzhou", "最近3个月平均收入": "2193"},
+            {"英文客户名": "GUANGZHOU CHESTNUT", "所在城市": "Guangzhou", "最近3个月平均收入": "1949"},
+            {"英文客户名": "SHENZHEN TANGE INTELLIGENT", "所在城市": "Shenzhen", "最近3个月平均收入": "1906"},
+            {"英文客户名": "TENCENT LINODE FOR LIVE", "所在城市": "Shenzhen", "最近3个月平均收入": "1576"},
+            {"英文客户名": "SHENZHEN VISTARCAM", "所在城市": "Shenzhen", "最近3个月平均收入": "1552"},
+            {"英文客户名": "CHANGSHI", "所在城市": "Guangdong", "最近3个月平均收入": "1452"},
+            {"英文客户名": "GUANGDONG EVELYN CULTURE MEDIA", "所在城市": "Zhuhai", "最近3个月平均收入": "1231"},
+            {"英文客户名": "SHENZHEN KEWEIXIN", "所在城市": "Shenzhen", "最近3个月平均收入": "1163"},
+            {"英文客户名": "GUANGDONG SHUYUAN ZHIHUI", "所在城市": "Guangdong", "最近3个月平均收入": "1104"},
+            {"英文客户名": "SHENZHEN HAPPLAY MOBILE INTERNET", "所在城市": "Shenzhen", "最近3个月平均收入": "988"},
+            {"英文客户名": "HONGKONG FOGI", "所在城市": "Hong Kong", "最近3个月平均收入": "962"},
+            {"英文客户名": "GUANGZHOU ZHISI", "所在城市": "Guangzhou", "最近3个月平均收入": "962"},
+            {"英文客户名": "EFUN", "所在城市": "Guangdong", "最近3个月平均收入": "954"},
+            {"英文客户名": "REDIUS MOBVISTA", "所在城市": "Guangdong", "最近3个月平均收入": "926"},
+            {"英文客户名": "VIPSPEED", "所在城市": "Shenzhen", "最近3个月平均收入": "893"},
+            {"英文客户名": "SHENZHEN REOLINK", "所在城市": "Shenzhen", "最近3个月平均收入": "835"},
+            {"英文客户名": "SHENZHEN SMARTEYE ELECTRONICS", "所在城市": "Shenzhen", "最近3个月平均收入": "555"},
+            {"英文客户名": "SHENZHEN TIANMAXINGKONG", "所在城市": "Shenzhen", "最近3个月平均收入": "531"},
+            {"英文客户名": "BLCLOUD", "所在城市": "Guangdong", "最近3个月平均收入": "527"},
+            {"英文客户名": "IMILE LOGISTICS", "所在城市": "Guangdong", "最近3个月平均收入": "497"}
+        ];
+
+        customerList = customers;
+
+        // 文件选择处理
+        function handleFileSelect() {
+            document.getElementById('pdfFile').click();
+        }
+
+        document.getElementById('pdfFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                document.getElementById('selected-file').textContent = `已选择: ${file.name}`;
+            }
+        });
+
+        // 提取PDF文字
+        async function extractTextFromPDF(file) {
+            try {
+                const arrayBuffer = await file.arrayBuffer();
+                const pdf = await pdfjsLib.getDocument({data: arrayBuffer}).promise;
+                
+                let extractedText = "";
+                
+                for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+                    const page = await pdf.getPage(pageNum);
+                    const textContent = await page.getTextContent();
+                    
+                    extractedText += `\n\n--- 第 ${pageNum} 页 ---\n\n`;
+                    
+                    textContent.items.forEach(item => {
+                        extractedText += item.str + " ";
+                    });
+                }
+                
+                return extractedText;
+            } catch (error) {
+                console.error('PDF提取错误:', error);
+                throw new Error('PDF文件解析失败');
+            }
+        }
+
+        // 调用DeepSeek API
+        async function callDeepSeekAPI(content, apiKey) {
+            const url = "https://api.deepseek.com/v1/chat/completions";
+            
+            const prompt = `
+请分析以下滴滴出行行程单的文本内容，并提取出行程信息，按照以下JSON格式返回数组：
+
+JSON字段要求：
+- 序号: 记录编号（数字）
+- 车型: 快车/专车/出租车/顺风车/拼车/豪华车
+- 上车时间: YYYY-MM-DD HH:MM 格式
+- 周几: 周一/周二/周三/周四/周五/周六/周日
+- 城市: 出行城市
+- 起点: 出发地点
+- 终点: 目的地
+- 里程: 行程距离（浮点数，单位公里）
+- 金额: 费用（浮点数，单位人民币元）
+
+请直接返回JSON数组格式，不要包含任何其他文字。注意：
+1. 时间格式统一为2025-MM-DD HH:MM
+2. 地点名称要清理，去除多余的符号和描述
+3. 里程和金额只保留数字
+4. 每个对象一条记录
+
+文本内容：
+${content}
+`;
+
+            const headers = {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${apiKey}`
+            };
+            
+            const data = {
+                "model": "deepseek-chat",
+                "messages": [
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
+                ],
+                "temperature": 0.1,
+                "max_tokens": 2000
+            };
+            
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: headers,
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) {
+                    throw new Error(`API调用失败: ${response.status}`);
+                }
+
+                const result = await response.json();
+                
+                if (result.choices && result.choices.length > 0) {
+                    let content = result.choices[0].message.content.trim();
+                    
+                    // 清理JSON格式
+                    if (content.startsWith('```json')) {
+                        content = content.replace('```json', '').replace('```', '').trim();
+                    } else if (content.startsWith('```')) {
+                        content = content.replace('```', '').trim();
+                    }
+                    
+                    return JSON.parse(content);
+                } else {
+                    throw new Error('API响应格式错误');
+                }
+                
+            } catch (error) {
+                console.error('DeepSeek API错误:', error);
+                throw error;
+            }
+        }
+
+        // 处理PDF文件
+        async function processPDF() {
+            const fileInput = document.getElementById('pdfFile');
+            const file = fileInput.files[0];
+
+            if (!apiKey) {
+                showAlert('请先加载DeepSeek API密钥', 'error');
+                return;
+            }
+
+            if (!file) {
+                showAlert('请选择PDF文件', 'error');
+                return;
+            }
+            
+            showProcessing();
+            
+            try {
+                // 步骤1: 解析PDF文件
+                setStepStatus(1, 'active');
+                updateProgressText('正在解析PDF文件...');
+                updateProcessStatus('正在解析PDF文件...');
+                
+                const pdfController = startAdaptiveProgress('pdf', 0, 15, {});
+                const extractedText = await extractTextFromPDF(file);
+                pdfController.complete();
+                setStepStatus(1, 'completed');
+                
+                // 步骤2: 准备API请求
+                setStepStatus(2, 'active');
+                updateProgressText('准备API请求...');
+                updateProcessStatus('准备API请求数据...');
+                
+                const prepareController = startAdaptiveProgress('prepare', 15, 25, {});
+                
+                // 估算Token数量
+                const estimatedTokens = estimateTokens(extractedText);
+                updateTokenCount(estimatedTokens);
+                
+                // 显示保守的时间预估
+                updateTimeEstimate('45秒-2分钟');
+                
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                prepareController.complete();
+                setStepStatus(2, 'completed');
+                
+                // 步骤3: 调用DeepSeek API（最关键的步骤）
+                setStepStatus(3, 'active');
+                updateProgressText('正在调用DeepSeek AI...');
+                updateProcessStatus('正在调用DeepSeek AI，这可能需要1-2分钟...');
+                
+                // 使用自适应进度，从25%到85%
+                const apiController = startAdaptiveProgress('api', 25, 85, {});
+                
+                const processedData = await callDeepSeekAPI(extractedText, apiKey);
+                
+                apiController.complete();
+                setStepStatus(3, 'completed');
+                
+                // 步骤4: 解析处理结果
+                setStepStatus(4, 'active');
+                updateProgressText('解析处理结果...');
+                updateProcessStatus('正在解析AI返回的数据...');
+                updateTimeEstimate('即将完成...');
+                
+                const parseController = startAdaptiveProgress('parse', 85, 100, {});
+                await new Promise(resolve => setTimeout(resolve, 1500));
+                
+                if (processedData && Array.isArray(processedData)) {
+                    parseController.complete();
+                    setStepStatus(4, 'completed');
+                    
+                    updateProgressText('处理完成！');
+                    updateTimeEstimate('已完成');
+                    
+                    tripData = processedData;
+                    
+                    // 显示完成动画
+                    setTimeout(() => {
+                        displayData();
+                        showAlert('数据处理成功！', 'success');
+                    }, 500);
+                } else {
+                    throw new Error('数据处理结果格式错误');
+                }
+
+            } catch (error) {
+                console.error('处理错误:', error);
+                
+                stopProgress();
+                
+                // 将当前活动步骤标记为失败
+                for (let i = 1; i <= 4; i++) {
+                    const stepIcon = document.querySelector(`#step${i} .step-icon`);
+                    if (stepIcon.classList.contains('step-active')) {
+                        stepIcon.className = 'step-icon step-pending';
+                        break;
+                    }
+                }
+                
+                updateProgressText('处理失败');
+                updateTimeEstimate('--');
+                showAlert('处理失败: ' + error.message, 'error');
+                hideProcessing();
+            }
+        }
+
+        // 显示处理进度
+        function showProcessing() {
+            document.getElementById('processing').style.display = 'block';
+            document.getElementById('dataSection').style.display = 'none';
+            resetProgress();
+        }
+
+        // 隐藏处理进度
+        function hideProcessing() {
+            document.getElementById('processing').style.display = 'none';
+        }
+
+        // 重置进度
+        function resetProgress() {
+            stopProgress();
+            currentProgress = 0;
+            document.getElementById('progressFill').style.width = '0%';
+            document.getElementById('progressText').textContent = '准备中...';
+            document.getElementById('timeEstimate').textContent = '预估时间: --';
+            updateTokenCount(0);
+            resetSteps();
+        }
+
+        // 更新进度条文本
+        function updateProgressText(text) {
+            document.getElementById('progressText').textContent = text;
+        }
+
+        // 更新时间估算
+        function updateTimeEstimate(value) {
+            if (typeof value === 'number' && value > 0) {
+                if (value > 60) {
+                    const minutes = Math.floor(value / 60);
+                    const seconds = value % 60;
+                    document.getElementById('timeEstimate').textContent = `预估: ${minutes}分${seconds}秒`;
+                } else {
+                    document.getElementById('timeEstimate').textContent = `预估: ${value}秒`;
+                }
+            } else if (typeof value === 'string') {
+                document.getElementById('timeEstimate').textContent = value;
+            } else {
+                document.getElementById('timeEstimate').textContent = '预估时间: --';
+            }
+        }
+
+        // 更新Token计数
+        function updateTokenCount(tokens) {
+            document.getElementById('tokenCount').textContent = `Token: ${tokens}`;
+        }
+
+        // 进度控制变量
+        let progressTimer = null;
+        let currentProgress = 0;
+        let targetProgress = 0;
+        let estimatedDuration = 0;
+
+        // 估算Token数量（简单估算：1个中文字符≈1.5tokens，1个英文单词≈1.3tokens）
+        function estimateTokens(text) {
+            const chineseChars = (text.match(/[\u4e00-\u9fa5]/g) || []).length;
+            const englishWords = (text.match(/[a-zA-Z]+/g) || []).length;
+            const numbers = (text.match(/\d+/g) || []).length;
+            
+            return Math.ceil(chineseChars * 1.5 + englishWords * 1.3 + numbers * 0.5);
+        }
+
+        // 不同阶段的基准时间（经验值）
+        const STAGE_DURATIONS = {
+            pdf: 3,      // PDF解析：3秒
+            prepare: 2,  // 准备：2秒
+            api: 45,     // API调用：45秒（保守估计）
+            parse: 3     // 解析：3秒
+        };
+
+        // 自适应进度条：根据实际耗时动态调整
+        function startAdaptiveProgress(stage, fromProgress, toProgress, callback) {
+            clearInterval(progressTimer);
+            
+            const baseDuration = STAGE_DURATIONS[stage];
+            let elapsedTime = 0;
+            let adaptiveDuration = baseDuration;
+            
+            const startTime = Date.now();
+            currentProgress = fromProgress;
+            
+            progressTimer = setInterval(() => {
+                elapsedTime = (Date.now() - startTime) / 1000;
+                
+                // 动态调整策略
+                if (stage === 'api') {
+                    // API阶段：每10秒重新评估
+                    if (elapsedTime > adaptiveDuration * 0.8) {
+                        adaptiveDuration = Math.min(adaptiveDuration * 1.4, 120); // 最大2分钟
+                    }
+                }
+                
+                // 计算进度（使用对数函数，永远不会到达100%）
+                let progressRatio;
+                if (elapsedTime < adaptiveDuration * 0.7) {
+                    // 前70%时间：线性增长
+                    progressRatio = elapsedTime / adaptiveDuration;
+                } else {
+                    // 后30%时间：对数增长，接近但不达到目标
+                    const t = (elapsedTime - adaptiveDuration * 0.7) / (adaptiveDuration * 0.3);
+                    progressRatio = 0.7 + 0.25 * (1 - Math.exp(-3 * t)); // 渐近接近95%
+                }
+                
+                currentProgress = fromProgress + (toProgress - fromProgress) * Math.min(progressRatio, 0.95);
+                document.getElementById('progressFill').style.width = currentProgress + '%';
+                
+                // 更新时间显示
+                if (stage === 'api') {
+                    const remaining = Math.max(0, Math.ceil(adaptiveDuration - elapsedTime));
+                    if (remaining > 0) {
+                        updateTimeEstimate(remaining);
+                    } else {
+                        document.getElementById('timeEstimate').textContent = '即将完成...';
+                    }
+                }
+                
+                // 如果有回调函数被调用（表示该阶段完成），停止进度条
+                if (callback && callback.completed) {
+                    clearInterval(progressTimer);
+                    // 快速完成到目标进度
+                    currentProgress = toProgress;
+                    document.getElementById('progressFill').style.width = toProgress + '%';
+                }
+            }, 200); // 每200ms更新一次
+            
+            return {
+                complete: () => {
+                    if (callback) callback.completed = true;
+                }
+            };
+        }
+
+        // 模拟真实感的进度增长（带随机波动）
+        function startRealisticProgress(fromProgress, toProgress, estimatedSeconds) {
+            clearInterval(progressTimer);
+            
+            const startTime = Date.now();
+            currentProgress = fromProgress;
+            let lastUpdateTime = startTime;
+            
+            progressTimer = setInterval(() => {
+                const now = Date.now();
+                const totalElapsed = (now - startTime) / 1000;
+                const deltaTime = (now - lastUpdateTime) / 1000;
+                lastUpdateTime = now;
+                
+                // 基础进度计算（对数增长）
+                const normalizedTime = totalElapsed / estimatedSeconds;
+                let baseProgress;
+                
+                if (normalizedTime < 0.8) {
+                    // 前80%时间：相对稳定增长
+                    baseProgress = normalizedTime * 0.85;
+                } else {
+                    // 后20%时间：渐近增长
+                    const t = (normalizedTime - 0.8) / 0.2;
+                    baseProgress = 0.85 + 0.1 * (1 - Math.exp(-2 * t));
+                }
+                
+                // 添加微小的随机波动（模拟真实处理）
+                const fluctuation = (Math.random() - 0.5) * 0.02; // ±1%的波动
+                const targetProgress = fromProgress + (toProgress - fromProgress) * Math.min(baseProgress + fluctuation, 0.95);
+                
+                // 平滑过渡到目标进度
+                const progressDiff = targetProgress - currentProgress;
+                currentProgress += progressDiff * deltaTime * 2; // 2秒内平滑到目标
+                
+                document.getElementById('progressFill').style.width = currentProgress + '%';
+                
+                // 更新倒计时
+                const remaining = Math.max(0, Math.ceil(estimatedSeconds - totalElapsed));
+                if (remaining > 0) {
+                    updateTimeEstimate(remaining);
+                } else {
+                    updateTimeEstimate('处理中...');
+                }
+                
+            }, 300); // 每300ms更新
+        }
+
+        // 停止进度动画
+        function stopProgress() {
+            clearInterval(progressTimer);
+        }
+
+        // 重置步骤状态
+        function resetSteps() {
+            for (let i = 1; i <= 4; i++) {
+                const stepIcon = document.querySelector(`#step${i} .step-icon`);
+                stepIcon.className = 'step-icon step-pending';
+            }
+        }
+
+        // 设置步骤状态
+        function setStepStatus(stepNumber, status) {
+            const stepIcon = document.querySelector(`#step${stepNumber} .step-icon`);
+            stepIcon.className = `step-icon step-${status}`;
+        }
+
+        // 更新处理状态
+        function updateProcessStatus(status) {
+            document.getElementById('process-status').textContent = status;
+        }
+
+        // 显示数据
+        function displayData() {
+            hideProcessing();
+            
+            // 显示统计信息
+            const totalTrips = tripData.length;
+            const totalAmount = tripData.reduce((sum, trip) => sum + parseFloat(trip.金额 || 0), 0);
+            const totalDistance = tripData.reduce((sum, trip) => sum + parseFloat(trip.里程 || 0), 0);
+            
+            document.getElementById('summary').innerHTML = `
+                <h4>📈 数据统计</h4>
+                <p><strong>行程总数:</strong> ${totalTrips} 笔</p>
+                <p><strong>总金额:</strong> ¥${totalAmount.toFixed(2)} 元</p>
+                <p><strong>总里程:</strong> ${totalDistance.toFixed(1)} 公里</p>
+            `;
+
+            // 显示数据表格
+            const tbody = document.getElementById('dataBody');
+            tbody.innerHTML = '';
+
+            tripData.forEach((trip, index) => {
+                const row = tbody.insertRow();
+                
+                // 基本数据列
+                const fields = ['序号', '车型', '上车时间', '周几', '城市', '起点', '终点', '里程', '金额'];
+                fields.forEach(field => {
+                    const cell = row.insertCell();
+                    cell.textContent = trip[field] || '';
+                });
+
+                // 客户选择下拉菜单
+                const customerCell = row.insertCell();
+                const select = document.createElement('select');
+                select.className = 'customer-select';
+                select.setAttribute('data-index', index);
+                
+                // 随机选择一个默认客户
+                const randomIndex = Math.floor(Math.random() * customerList.length);
+                
+                customerList.forEach((customer, idx) => {
+                    const option = document.createElement('option');
+                    option.value = customer.英文客户名;
+                    option.textContent = `${customer.英文客户名} (${customer.所在城市})`;
+                    if (idx === randomIndex) {
+                        option.selected = true;
+                        trip.客户 = customer.英文客户名;
+                    }
+                    select.appendChild(option);
+                });
+
+                select.addEventListener('change', function() {
+                    tripData[this.getAttribute('data-index')].客户 = this.value;
+                });
+
+                customerCell.appendChild(select);
+            });
+
+            document.getElementById('dataSection').style.display = 'block';
+        }
+
+        // 生成Excel文件
+        function generateExcel() {
+            try {
+                console.log('开始生成Excel文件...');
+                console.log('XLSX对象:', typeof XLSX, XLSX);
+                
+                if (!tripData || tripData.length === 0) {
+                    showAlert('没有数据可以导出', 'error');
+                    return;
+                }
+                
+                if (typeof XLSX === 'undefined') {
+                    showAlert('XLSX库未加载，请刷新页面重试', 'error');
+                    console.error('XLSX库未定义');
+                    return;
+                }
+
+                // 准备Excel数据
+                const excelData = tripData.map(trip => ({
+                    '序号': trip.序号,
+                    '车型': trip.车型,
+                    '上车时间': trip.上车时间,
+                    '周几': trip.周几,
+                    '城市': trip.城市,
+                    '起点': trip.起点,
+                    '终点': trip.终点,
+                    '里程(公里)': trip.里程,
+                    '金额(元)': trip.金额,
+                    '客户': trip.客户
+                }));
+
+                // 创建工作簿
+                const wb = XLSX.utils.book_new();
+                const ws = XLSX.utils.json_to_sheet(excelData);
+
+                // 设置列宽
+                const colWidths = [
+                    {wch: 8},   // 序号
+                    {wch: 10},  // 车型
+                    {wch: 18},  // 上车时间
+                    {wch: 8},   // 周几
+                    {wch: 12},  // 城市
+                    {wch: 30},  // 起点
+                    {wch: 30},  // 终点
+                    {wch: 12},  // 里程
+                    {wch: 12},  // 金额
+                    {wch: 25}   // 客户
+                ];
+                ws['!cols'] = colWidths;
+
+                // 添加工作表
+                XLSX.utils.book_append_sheet(wb, ws, "滴滴行程报告");
+
+                // 生成文件名
+                const timestamp = new Date().toISOString().slice(0,19).replace(/[:-]/g, '');
+                const filename = `滴滴行程报告_${timestamp}.xlsx`;
+
+                console.log('准备下载文件:', filename);
+                console.log('工作簿对象:', wb);
+                
+                // 强制使用备用下载方法（避免HTTPS问题）
+                console.log('使用兼容性下载方法...');
+                
+                const wbout = XLSX.write(wb, {bookType:'xlsx', type:'array'});
+                const blob = new Blob([wbout], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+                
+                // 检查浏览器支持
+                if (window.navigator && window.navigator.msSaveOrOpenBlob) {
+                    // IE支持
+                    window.navigator.msSaveOrOpenBlob(blob, filename);
+                    console.log('IE下载方法执行完成');
+                } else {
+                    // 现代浏览器
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = filename;
+                    a.style.display = 'none';
+                    
+                    document.body.appendChild(a);
+                    
+                    // 触发下载
+                    a.click();
+                    
+                    // 清理
+                    setTimeout(() => {
+                        document.body.removeChild(a);
+                        window.URL.revokeObjectURL(url);
+                    }, 100);
+                    
+                    console.log('现代浏览器下载方法执行完成');
+                }
+
+                showAlert('Excel文件已生成并下载！', 'success');
+
+            } catch (error) {
+                console.error('生成Excel错误:', error);
+                showAlert('生成Excel失败: ' + error.message, 'error');
+            }
+        }
+
+        // 重置表单
+        function resetForm() {
+            document.getElementById('pdfFile').value = '';
+            document.getElementById('selected-file').textContent = '未选择文件';
+            document.getElementById('dataSection').style.display = 'none';
+            document.getElementById('processing').style.display = 'none';
+            document.getElementById('alerts').innerHTML = '';
+            tripData = [];
+        }
+
+        // 显示提示信息
+        function showAlert(message, type) {
+            const alertsDiv = document.getElementById('alerts');
+            const alertClass = type === 'success' ? 'alert-success' : 'alert-error';
+            
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert ${alertClass}`;
+            alertDiv.textContent = message;
+            
+            alertsDiv.appendChild(alertDiv);
+            
+            // 3秒后自动隐藏
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 3000);
+        }
+
+        // 页面加载完成
+        window.addEventListener('load', async function() {
+            console.log('滴滴出行数据处理系统已就绪');
+            console.log(`客户数据已加载: ${customerList.length} 个客户`);
+            
+            // 尝试自动加载API密钥
+            await loadApiKeyFromEnv();
+        });
+    </script>
+</body>
+</html>

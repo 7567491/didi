@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python:*)",
+      "Bash(pip install:*)",
+      "Bash(source:*)",
+      "Bash(mkdir:*)",
+      "Bash(mv:*)",
+      "Bash(open didi_processor.html)",
+      "Bash(brew install:*)",
+      "Bash(chmod:*)",
+      "Bash(./deploy.sh)",
+      "Bash(curl:*)",
+      "Bash(rm:*)",
+      "Bash(cp:*)",
+      "Bash(git init:*)"
+    ],
+    "deny": []
+  }
+}
