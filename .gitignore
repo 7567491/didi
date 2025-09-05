@@ -1,43 +1,66 @@
-# 环境配置文件（包含敏感信息）
+# 环境变量和敏感信息
 env
 .env
 *.env
 
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-venv/
-*.egg-info/
-.installed.cfg
-*.egg
+# API密钥和敏感配置
+api_keys.txt
+secrets.json
 
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# 临时文件
-*.tmp
+# 日志文件
+logs/
 *.log
+*.pid
+
+# 运行时文件
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+env/
+venv/
+.venv/
+
+# 临时文件和缓存
+*.tmp
+*.temp
+.cache/
+.pytest_cache/
+
+# 系统文件
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
 
-# 本地测试文件
-test_*.pdf
-temp_*.*
+# 测试结果和报告
+test_results/
+coverage/
+.coverage
+*.cover
+
+# 上传的PDF文件（可能包含敏感信息）
+uploads/
+*.pdf
+
+# 生成的报告文件
+reports/
+output/
+exports/
+
+# 数据库文件
+*.db
+*.sqlite
+*.sqlite3
+
+# Node.js (如果有前端构建)
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# 其他常见忽略项
+*.swp
+*.swo
+*~
+.tmp/

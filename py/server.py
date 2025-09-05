@@ -17,19 +17,36 @@ app = Flask(__name__)
 app.config['MAX_CONTENT_LENGTH'] = 10 * 1024 * 1024  # 10MB max file size
 
 def load_env_config():
-    """从env文件加载配置"""
+    """从env文件和系统环境变量加载配置"""
     config = {}
+    
+    # 首先从系统环境变量读取
+    for key in ['DEEPSEEK_API_KEY', 'DEEPSEEK_API_KEY1', 'DEEPSEEK_API_KEY2', 'FLASK_ENV', 'FLASK_HOST', 'FLASK_PORT', 'STATIC_PORT', 'DOMAIN']:
+        value = os.environ.get(key)
+        if value:
+            config[key] = value
+    
+    # 然后从env文件读取（会覆盖系统变量）
+    env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'env')
     try:
-        with open('env', 'r', encoding='utf-8') as f:
+        with open(env_path, 'r', encoding='utf-8') as f:
             for line in f:
                 line = line.strip()
                 if line and not line.startswith('#') and '=' in line:
                     key, value = line.split('=', 1)
-                    config[key] = value
-        return config
+                    config[key.strip()] = value.strip()
     except FileNotFoundError:
-        print("错误: 找不到env配置文件")
-        return None
+        print(f"警告: 找不到env配置文件 {env_path}，使用系统环境变量")
+    
+    # 如果没有找到DEEPSEEK_API_KEY，尝试使用备用密钥
+    if 'DEEPSEEK_API_KEY' not in config or not config['DEEPSEEK_API_KEY'] or config['DEEPSEEK_API_KEY'] == 'your_deepseek_api_key_here':
+        for backup_key in ['DEEPSEEK_API_KEY1', 'DEEPSEEK_API_KEY2']:
+            if backup_key in config and config[backup_key]:
+                config['DEEPSEEK_API_KEY'] = config[backup_key]
+                print(f"使用备用API密钥: {backup_key}")
+                break
+    
+    return config if config else None
 
 def extract_text_from_pdf(pdf_path):
     """从PDF文件中提取文字"""
@@ -264,12 +281,21 @@ def too_large(e):
     return jsonify({'success': False, 'message': '文件太大，请上传小于10MB的文件'})
 
 if __name__ == '__main__':
+    # 加载环境配置
+    config = load_env_config() or {}
+    
+    host = config.get('FLASK_HOST', '0.0.0.0')
+    port = int(config.get('FLASK_PORT', '8080'))
+    debug = config.get('FLASK_ENV', 'production') != 'production'
+    
     print("=" * 50)
-    print("滴滴出行数据处理系统")
+    print("滴滴出行数据处理系统 - API服务")
     print("=" * 50)
-    print("启动Web服务器...")
-    print("访问地址: http://localhost:8080")
+    print(f"启动API服务器...")
+    print(f"监听地址: {host}:{port}")
+    if config.get('DOMAIN'):
+        print(f"域名访问: https://{config.get('DOMAIN')}/api/")
     print("按 Ctrl+C 停止服务")
     print("=" * 50)
     
-    app.run(debug=True, host='0.0.0.0', port=8080)
+    app.run(debug=debug, host=host, port=port, threaded=True)
