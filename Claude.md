@@ -5,19 +5,22 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 请使用中文和我对话
 
 ## 项目概述
-这是一个滴滴出行PDF账单智能处理系统，支持本地和云端部署。系统采用前后端分离架构，前端使用纯HTML/JS实现，后端使用Python提供API服务。
+这是一个滴滴出行PDF账单智能处理系统，采用完全本地化架构。系统通过nginx反向代理实现互联网访问，集成DeepSeek AI进行智能数据解析，支持32家客户公司的自动匹配。
 
 ## 核心架构
 
-### 双模式架构
-1. **纯前端模式**: didi_processor.html直接在浏览器中运行，通过start_server.py提供静态文件服务
-2. **API服务模式**: py/server.py提供Flask API服务，支持文件上传和AI处理
+### 本地化部署架构 (2025-09-05最新)
+1. **静态文件服务**: start_server.py (端口9001) - 服务主应用和静态资源
+2. **API服务**: py/server.py (端口9080) - Flask后端，处理PDF和AI调用
+3. **nginx反向代理**: 将https://didi.linapp.fun代理到本地服务
+4. **系统监控**: sh/monitor.sh提供服务监控和自动重启
 
 ### 关键组件
-- **主应用**: didi_processor.html（推荐使用，功能最完整）
-- **本地服务器**: start_server.py（端口8001，自动打开浏览器）  
-- **API服务器**: py/server.py（Flask后端，处理PDF上传和AI调用）
-- **部署工具**: sh/目录下的Linode自动化部署脚本
+- **主应用**: didi_processor.html（完整功能，支持DeepSeek AI）
+- **静态服务器**: start_server.py（端口9001，支持根路径重定向）
+- **API服务器**: py/server.py（Flask后端，端口9080标准化）
+- **系统监控**: sh/monitor.sh（服务状态监控和管理）
+- **自动测试**: sh/auto_test.sh（系统健康检查）
 
 ### 文件组织
 ```
@@ -36,17 +39,27 @@ didi/
 
 ## 常用命令
 
-### 本地开发
+### 系统启动和管理
 ```bash
-# 快速启动（推荐）
-python start_server.py
-# 自动访问: http://localhost:8001/didi_processor.html
+# 启动完整系统（推荐）
+./sh/monitor.sh start
+# 访问: https://didi.linapp.fun 或 http://localhost:9001/didi_processor.html
 
-# 安装依赖
-pip install -r requirements.txt
+# 检查服务状态
+./sh/monitor.sh status
 
-# 运行Flask API服务器
-python py/server.py
+# 重启所有服务
+./sh/monitor.sh restart
+
+# 停止所有服务  
+./sh/monitor.sh stop
+
+# 系统健康检查
+./sh/auto_test.sh full
+
+# 手动启动服务
+python start_server.py  # 静态服务 (端口9001)
+python py/server.py     # API服务 (端口9080)
 
 # 批量PDF处理
 python py/pdf2csv.py input.pdf output.csv
